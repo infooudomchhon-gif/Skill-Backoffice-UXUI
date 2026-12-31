@@ -59,6 +59,8 @@ Read `references/edit.md`: own pages, own styles, and the tests to run after a c
 
 ## Licences and credits
 
+This skill is under the MIT licence, see `LICENSE`. These parts come from others and keep their own licence:
+
 - Fonts: SIL Open Font License, with a licence file in each folder of `assets/app/fonts/`.
 - Icons: most are from Lucide (ISC and MIT, the licence is in `assets/app/LICENSE-ICONS.txt` and goes with every finished back office), some were drawn for this skill.
 - Everything else was made for this skill. Nothing is loaded from other sites.
