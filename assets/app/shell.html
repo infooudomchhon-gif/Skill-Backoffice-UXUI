@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Back office styles</title>
+<style id="fonts">/*FONTS*/</style>
+<style>
+*, *::before, *::after { box-sizing: border-box; } html, body { height: 100%; margin: 0; } h1, p, fieldset, legend { margin: 0; padding: 0; border: 0; }
+body { display: grid; grid-template-columns: 316px minmax(0, 1fr); background: #d9dee6; color: #17202c; font: 400 14.5px/1.6 Figtree, 'Kantumruy Pro', system-ui, sans-serif; overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; } :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+aside { display: flex; flex-direction: column; min-height: 0; background: #fff; border-right: 1px solid #c6cdd8; } .scroll { flex: 1; overflow: auto; padding: 18px; display: grid; align-content: start; gap: 19px; scrollbar-width: thin; }
+h1 { font-size: 20px; line-height: 1.5; } legend { margin-bottom: 6px; font-weight: 650; } .hint { color: #4d5a6d; font-size: 13.5px; }
+.set { display: flex; flex-wrap: wrap; gap: 6px; } .set button { flex: 1 1 auto; min-height: 40px; padding: 3px 11px; border: 1.5px solid #cbd2dd; border-radius: 9px; background: #fff; } .set button:hover { border-color: #75839a; } .set [aria-pressed='true'] { border-color: #1d4ed8; background: #e9f0ff; color: #12337f; font-weight: 600; }
+.pair button { flex-basis: 46%; } .col { display: grid; } .col button { text-align: left; padding-block: 6px; } .col small { display: block; color: #4d5a6d; font-size: 13px; font-weight: 400; line-height: 1.45; }
+.dots button { display: flex; align-items: center; gap: 8px; flex-basis: 46%; } .dots i { width: 18px; height: 18px; border-radius: 50%; }
+.part { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 8px; } .part + .part { margin-top: 7px; } .part > button { padding: 5px 0; border: 0; background: none; text-align: left; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #b2bccb; } .num button { flex: 1 1 0; padding-inline: 4px; }
+.foot { padding: 12px 18px; border-top: 1px solid #cbd2dd; display: grid; gap: 8px; } .foot button, .solid { min-height: 44px; padding: 3px 16px; border: 0; border-radius: 10px; background: #17202c; color: #fff; font-weight: 600; white-space: nowrap; } .foot button:hover { background: #2c3b50; } .solid.blue { background: #1d4ed8; }
+main { display: flex; flex-direction: column; min-width: 0; min-height: 0; } .top { display: flex; align-items: center; gap: 8px 12px; padding: 9px 14px; background: #fff; border-bottom: 1px solid #cbd2dd; } .top .set { flex-wrap: nowrap; } .top .set button { white-space: nowrap; } .end { margin-left: auto; }
+.tabs { display: flex; flex-wrap: wrap; padding: 0 10px; background: #fff; border-bottom: 1px solid #cbd2dd; overflow-x: auto; scrollbar-width: none; } .tabs button { flex: none; min-height: 38px; padding: 3px 13px; border: 0; background: none; white-space: nowrap; } .tabs [aria-pressed='true'] { box-shadow: inset 0 -3px #1d4ed8; color: #12337f; font-weight: 600; }
+.view { position: relative; flex: 1; min-height: 0; overflow: hidden; } iframe { position: absolute; left: 50%; top: 0; border: 0; background: #fff; transform-origin: 0 0; } .device iframe { border-radius: 24px; box-shadow: 0 0 0 10px #14110f, 0 20px 50px rgb(20 32 51 / .3); }
+#tune, #done { display: none; }
+@media (max-width: 860px) { body { display: flex; flex-direction: column; } main { flex: 1; } aside { position: fixed; z-index: 5; inset: 0; visibility: hidden; translate: 0 100%; transition: translate .3s, visibility .3s; } body.tune aside { visibility: visible; translate: 0 0; } .size, #play { display: none !important; } .tabs { flex-wrap: nowrap; } .tabs button { min-height: 44px; } #tune, #done { display: block; } .top { gap: 6px; padding: 8px; } }
+@media (prefers-reduced-motion: reduce) { aside { transition: none !important; } }
+</style>
+</head>
+<body>
+<aside aria-label="Choices"><div class="scroll" id="panel"></div><div class="foot"><button id="done"></button><button id="copy"></button></div></aside>
+<main><div class="top"><div class="set" data-k="mode"></div><div class="set size" data-k="size"></div><button class="solid blue end" id="play"></button><div class="set" data-k="lang"></div><button class="solid end" id="tune"></button></div><div class="tabs" data-k="route"></div><div class="view"><iframe title="Preview"></iframe></div></main>
+<script id="stage" type="application/json">/*STAGE*/</script>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s), view = $('.view'), frame = $('iframe');
+const T = {
+    trade: [['Business', 'អាជីវកម្ម'], { restaurant: ['Restaurant', 'ភោជនីយដ្ឋាន'], shop: ['Shop', 'ហាងលក់ទំនិញ'], clinic: ['Clinic', 'គ្លីនិក'], school: ['School', 'សាលារៀន'], service: ['Service', 'សេវាកម្ម'] }],
+    look: [['Look', 'រចនាប័ទ្ម'], { warm: ['Workshop', 'Workshop', 'Warm grey, thin lines', 'ប្រផេះក្ដៅ បន្ទាត់ស្ដើង'], ledger: ['Ledger', 'Ledger', 'Lines instead of boxes, more rows', 'បន្ទាត់ជំនួសប្រអប់ បង្ហាញជួរច្រើន'], soft: ['Soft', 'Soft', 'Large round corners, light shadows', 'ជ្រុងមូលធំ ស្រមោលស្រាល'], band: ['Band', 'Band', 'The top of the page in your colour', 'ផ្នែកលើទំព័រ មានពណ៌របស់អាជីវកម្ម'] }],
+    tone: [['Colour', 'ពណ៌'], { clay: ['Clay', 'ដីឥដ្ឋ', '#c2410c'], leaf: ['Leaf', 'ស្លឹកឈើ', '#2c6e3f'], ocean: ['Ocean', 'សមុទ្រ', '#1a5fb4'], teal: ['Teal', 'ខៀវបៃតង', '#0b6e6e'], plum: ['Plum', 'ស្វាយ', '#86307a'], graphite: ['Graphite', 'ខ្មៅដៃ', '#2f343c'] }],
+    font: [['Font', 'អក្សរ'], { clear: ['Clear', 'ច្បាស់'], friendly: ['Friendly', 'រាក់ទាក់'], paper: ['Paper', 'ដូចសៀវភៅ'] }],
+    motion: [['Animation', 'Animation'], { off: ['None', 'គ្មាន'], calm: ['Calm', 'ស្ងប់'], lively: ['Lively', 'រស់រវើក'] }],
+    role: [['See it as', 'មើលក្នុងនាម'], { owner: ['Owner', 'ម្ចាស់'], manager: ['Manager', 'អ្នកគ្រប់គ្រង'], staff: ['Staff', 'បុគ្គលិក'] }],
+    state: [['Page state', 'ស្ថានភាពទំព័រ'], { normal: ['Normal', 'ធម្មតា'], loading: ['Loading', 'កំពុងផ្ទុក'], empty: ['Empty', 'ទទេ'], error: ['Error', 'មានបញ្ហា'] }],
+    mode: [, { light: ['Light', 'ភ្លឺ'], dark: ['Dark', 'ងងឹត'] }], size: [, { desktop: ['Desktop', 'កុំព្យូទ័រ'], tablet: ['Tablet', 'ថេប្លេត'], phone: ['Phone', 'ទូរស័ព្ទ'] }], lang: [, { en: ['EN', 'EN'], km: ['ខ្មែរ', 'ខ្មែរ'] }],
+    route: [, { login: ['Sign in', 'ចូលប្រព័ន្ធ'], dashboard: ['Dashboard', 'ផ្ទាំងគ្រប់គ្រង'], board: ['Tasks', 'ក្ដារការងារ'], list: ['List', 'បញ្ជី'], detail: ['One record', 'ព័ត៌មានលម្អិត'], form: ['Form', 'ទម្រង់បំពេញ'], import: ['Import', 'នាំចូលឯកសារ'], invoices: ['Invoices', 'វិក្កយបត្រ'], invoice: ['One invoice', 'វិក្កយបត្រមួយ'], newbill: ['New invoice', 'ធ្វើវិក្កយបត្រ'], requests: ['Requests', 'សំណើ'], reports: ['Reports', 'របាយការណ៍'], charts: ['Charts', 'ក្រាហ្វ'], schedule: ['Schedule', 'កាលវិភាគ'], staff: ['Staff', 'បុគ្គលិក'], settings: ['Settings', 'ការកំណត់'], activity: ['Activity', 'កំណត់ហេតុ'] }],
+};
+const PARTS = { nav: [5, 'Menu', 'ម៉ឺនុយ'], phone: [2, 'Phone menu', 'ម៉ឺនុយទូរស័ព្ទ'], login: [3, 'Sign in', 'ចូលប្រព័ន្ធ'], dash: [3, 'Dashboard', 'ផ្ទាំងគ្រប់គ្រង'], list: [3, 'List', 'បញ្ជី'], form: [3, 'Form', 'ទម្រង់'], chart: [4, 'Main chart', 'ក្រាហ្វធំ'], share: [4, 'Share chart', 'ក្រាហ្វចំណែក'], days: [3, 'Days chart', 'ក្រាហ្វថ្ងៃ'], board: [2, 'Tasks', 'ការងារ'], invoice: [3, 'Invoice', 'វិក្កយបត្រ'] };
+const WORDS = { nav: [['Dark, folds', 'ងងឹត បត់បាន'], ['Light, headings', 'ភ្លឺ មានចំណងជើង'], ['Icons and panel', 'រូបតំណាង និងផ្ទាំង'], ['Across the top', 'នៅខាងលើ'], ['Floating card', 'កាតអណ្ដែត']], phone: [['Slides in', 'រុញចេញ'], ['At the bottom', 'នៅខាងក្រោម']], login: [['Two halves', 'ពីរផ្នែក'], ['One card', 'កាតមួយ'], ['Faces and PIN', 'ជ្រើសឈ្មោះ និង PIN']], dash: [['Overview', 'ទិដ្ឋភាពរួម'], ['One big number', 'លេខធំមួយ'], ['The day', 'ការងារថ្ងៃនេះ']], list: [['Table', 'តារាង'], ['Cards', 'កាត'], ['Side by side', 'ទន្ទឹមគ្នា']], form: [['In the middle', 'ប្រអប់កណ្ដាល'], ['From the side', 'ចេញពីចំហៀង'], ['Its own page', 'ទំព័រផ្ទាល់']], chart: [['Bars', 'សសរ'], ['Line', 'បន្ទាត់'], ['Stacked area', 'ផ្ទៃត្រួតគ្នា'], ['Stacked bars', 'សសរត្រួតគ្នា']], share: [['Donut', 'ដូណាត់'], ['Pie', 'នំ (Pie)'], ['Tiles', 'ក្រឡា'], ['Ranked bars', 'របារតាមលំដាប់']], days: [['Heat strip', 'បន្ទះកម្ដៅ'], ['Radar', 'រ៉ាដា'], ['Calendar', 'ប្រតិទិន']], board: [['Columns', 'ជួរឈរ'], ['Grouped list', 'បញ្ជីជាក្រុម']], invoice: [['Classic', 'ធម្មតា'], ['Colour band', 'ផ្ទាំងពណ៌'], ['Quiet', 'សាមញ្ញ']] };
+const SETS = [
+    [['Restaurant', 'ភោជនីយដ្ឋាន'], { trade: 'restaurant', look: 'warm', tone: 'clay', font: 'clear', motion: 'calm', mode: 'light', nav: 1, phone: 1, login: 1, dash: 1, list: 1, form: 1, chart: 1, share: 1, days: 1, board: 1, invoice: 1 }],
+    [['Busy shop', 'ហាងរវល់'], { trade: 'shop', look: 'band', tone: 'ocean', font: 'clear', motion: 'lively', mode: 'light', nav: 4, phone: 2, login: 3, dash: 1, list: 1, form: 2, chart: 4, share: 3, days: 2, board: 1, invoice: 2 }],
+    [['Calm clinic', 'គ្លីនិកស្ងប់ស្ងាត់'], { trade: 'clinic', look: 'soft', tone: 'teal', font: 'friendly', motion: 'lively', mode: 'light', nav: 5, phone: 2, login: 2, dash: 3, list: 3, form: 2, chart: 2, share: 1, days: 3, board: 1, invoice: 3 }],
+    [['School office', 'ការិយាល័យសាលា'], { trade: 'school', look: 'ledger', tone: 'leaf', font: 'paper', motion: 'calm', mode: 'light', nav: 2, phone: 1, login: 1, dash: 2, list: 1, form: 3, chart: 2, share: 2, days: 1, board: 2, invoice: 1 }],
+    [['Service team', 'ក្រុមសេវាកម្ម'], { trade: 'service', look: 'warm', tone: 'ocean', font: 'friendly', motion: 'calm', mode: 'light', nav: 5, phone: 2, login: 3, dash: 3, list: 2, form: 2, chart: 1, share: 4, days: 1, board: 1, invoice: 3 }],
+    [['Night desk', 'ធ្វើការពេលយប់'], { trade: 'shop', look: 'soft', tone: 'plum', font: 'friendly', motion: 'lively', mode: 'dark', nav: 3, phone: 2, login: 2, dash: 2, list: 2, form: 1, chart: 3, share: 2, days: 2, board: 2, invoice: 2 }],
+];
+let S = { ...SETS[0][1], lang: 'km', size: 'desktop', route: 'dashboard', state: 'normal', role: 'owner', dense: 'no' };
+const i = () => (S.lang === 'km' ? 1 : 0), say = (en, km) => (S.lang === 'km' ? km : en), send = (m) => frame.contentWindow.postMessage({ bo: 1, ...m }, '*');
+const opts = (k, f = (x) => x[1][i()]) => Object.entries(T[k][1]).map((x) => `<button data-v="${x[0]}" aria-pressed="${S[k] === x[0]}">${f(x)}</button>`).join('');
+const group = (k, c = '', f) => `<fieldset><legend>${T[k][0][i()]}</legend><div class="set ${c}" data-k="${k}">${opts(k, f)}</div></fieldset>`;
+function draw() {
+    document.documentElement.lang = S.lang;
+    const p = $('#panel'), y = p.scrollTop, had = document.activeElement?.closest?.('[data-k] [data-v]'), mark = had && [had.closest('[data-k]').dataset.k, had.dataset.v];
+    p.innerHTML = `<div><h1>${say('Back office styles', 'ស្ទីល Back office')}</h1><p class="hint">${say('Sample data. Press anything inside the page too: add, drag, import, print.', 'ទិន្នន័យគំរូ។ ចុចក្នុងទំព័រក៏បាន៖ បន្ថែម អូស នាំចូល បោះពុម្ព។')}</p></div>
+    <fieldset><legend>${say('Ready-made sets', 'ឈុតស្រាប់')}</legend><div class="set pair" data-k="ready">${SETS.map(([n, v], x) => `<button data-v="${x}" aria-pressed="${Object.keys(v).every((k) => v[k] === S[k])}">${n[i()]}</button>`).join('')}</div></fieldset>
+    ${group('trade', 'pair')}${group('role')}${group('look', 'col', (x) => `${x[1][i()]}<small>${x[1][2 + i()]}</small>`)}${group('tone', 'dots', (x) => `<i style="background:${x[1][2]}"></i>${x[1][i()]}`)}
+    <fieldset><legend>${say('Parts', 'ផ្នែកនីមួយៗ')}</legend>${Object.entries(PARTS).map(([k, [n, en, km]]) => `<div class="part"><button data-go="${k}">${say(en, km)}</button><div class="set num" data-k="${k}">${Array.from({ length: n }, (_, x) => `<button data-v="${x + 1}" aria-pressed="${S[k] === x + 1}" aria-label="${WORDS[k][x][i()]}" title="${WORDS[k][x][i()]}">${x + 1}</button>`).join('')}</div></div>`).join('')}<p class="hint" style="margin-top:8px">${Object.keys(PARTS).map((k) => WORDS[k][S[k] - 1][i()]).join(' · ')}</p></fieldset>
+    ${group('font')}${group('motion')}${group('state', 'pair')}`;
+    for (const k of ['mode', 'size', 'lang', 'route']) $(`main [data-k="${k}"]`).innerHTML = opts(k);
+    $('#play').textContent = say('Replay', 'ចាក់ឡើងវិញ'); $('#tune').textContent = say('Change', 'ប្ដូរ'); $('#done').textContent = say('See the page', 'មើលទំព័រ'); $('#copy').textContent = say('Copy my choices', 'ចម្លងជម្រើសខ្ញុំ');
+    p.scrollTop = y;
+    if (mark) document.querySelector(`[data-k="${mark[0]}"] [data-v="${mark[1]}"]`)?.focus({ preventScroll: true });
+}
+function fit() {
+    const W = view.clientWidth, H = view.clientHeight, small = innerWidth <= 860, dev = !small && S.size !== 'desktop';
+    let w = small ? W : 1440, h, s = 1;
+    if (dev) { [w, h] = S.size === 'phone' ? [390, 844] : [834, 1112]; s = Math.min(1, (H - 44) / h, (W - 44) / w); } else { s = Math.min(1, W / w); w = W / s; h = H / s; }
+    view.classList.toggle('device', dev);
+    Object.assign(frame.style, { width: `${w}px`, height: `${h}px`, transform: `translate(${(-w * s) / 2}px, ${dev ? (H - h * s) / 2 : 0}px) scale(${s})` });
+}
+const state = () => { const { size, route, ...rest } = S; return rest; };
+function set(v, more = {}) { S = { ...S, ...v }; draw(); fit(); send({ state: state(), ...more }); try { localStorage.setItem('bo-styles', JSON.stringify(S)); } catch {} }
+const HOME = { chart: 'reports', share: 'reports', days: 'reports', login: 'login', dash: 'dashboard', list: 'list', form: 'form', board: 'board', invoice: 'invoice' };
+document.addEventListener('click', (e) => {
+    const g = e.target.closest('[data-go]'), b = e.target.closest('[data-v]');
+    const show = (k) => {
+        // The dashboard has some of the charts too: stay there when the change can be seen.
+        const chart = ['chart', 'share', 'days'].includes(k), here = S.route === 'reports' || (S.route === 'dashboard' && ((k === 'chart' && S.dash !== 3) || (k === 'share' && S.dash === 1)));
+        if (chart) { if (!here) { S.route = 'reports'; draw(); send({ route: 'reports' }); } return send({ find: k }); }
+        if (HOME[k]) { S.route = HOME[k]; draw(); send(k === 'form' ? { act: 'form' } : { route: HOME[k] }); } else if (S.route === 'login') { S.route = 'dashboard'; draw(); send({ route: 'dashboard' }); } if (k === 'phone' && innerWidth > 860) { S.size = 'phone'; draw(); fit(); } };
+    if (g) { document.body.classList.remove('tune'); return show(g.dataset.go); }
+    if (!b) return;
+    const k = b.closest('[data-k]').dataset.k, v = b.dataset.v;
+    if (k === 'ready') { set({ ...SETS[v][1], state: 'normal', role: 'owner' }, { replay: 1 }); if (['login', 'detail', 'form', 'invoice', 'newbill'].includes(S.route)) { S.route = 'dashboard'; draw(); send({ route: 'dashboard' }); } return; }
+    if (k === 'route') { S.route = v; draw(); return send(v === 'form' ? { act: 'form' } : { route: v }); }
+    if (PARTS[k]) { set({ [k]: +v }); return show(k); }
+    set({ [k]: v }, k === 'motion' ? { replay: 1 } : {});
+    if (k === 'state' && v !== 'normal' && !['dashboard', 'list', 'reports', 'charts'].includes(S.route)) { S.route = 'dashboard'; draw(); send({ route: 'dashboard' }); }
+});
+$('#play').onclick = () => send({ replay: 1 }); $('#tune').onclick = () => document.body.classList.add('tune'); $('#done').onclick = () => document.body.classList.remove('tune');
+addEventListener('keydown', (e) => { if (e.key === 'Escape') document.body.classList.remove('tune'); });
+$('#copy').onclick = async (e) => {
+    const b = e.currentTarget, n = (k) => T[k][1][S[k]][0], text = `Back office. Business: ${n('trade')} · Look: ${n('look')} · Colour: ${n('tone')} · ${n('mode')} · Font: ${n('font')} · Animation: ${n('motion')}\n` + Object.entries(PARTS).map(([k, p]) => `${p[1]}: ${S[k]} (${WORDS[k][S[k] - 1][0]})`).join(' · ');
+    let ok = true;
+    try { await navigator.clipboard.writeText(text); } catch { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
+    b.textContent = ok ? say('Copied. Paste it in the chat', 'បានចម្លង។ បិទភ្ជាប់ក្នុង chat') : say('Could not copy', 'ចម្លងមិនបាន');
+    setTimeout(draw, 2200);
+};
+addEventListener('message', ({ data: m }) => {
+    if (!m?.bo) return;
+    if (m.ready) { send({ state: state() }); if (S.route !== 'dashboard') send(S.route === 'form' ? { act: 'form' } : { route: S.route }); }
+    if (m.route && m.route !== S.route) { S.route = m.route; draw(); }
+    if (m.set) { S = { ...S, ...m.set }; draw(); }
+});
+addEventListener('resize', fit);
+try { const old = JSON.parse(localStorage.getItem('bo-styles')); if (old) for (const k in S) if (typeof old[k] === typeof S[k] && (T[k] ? T[k][1][old[k]] : PARTS[k] ? old[k] >= 1 && old[k] <= PARTS[k][0] : true)) S[k] = old[k]; S.route = 'dashboard'; S.state = 'normal'; S.role = 'owner'; } catch {}
+draw(); fit();
+frame.srcdoc = JSON.parse($('#stage').textContent).replace('/*FONTS*/', () => $('#fonts').textContent);
+</script>
+</body>
+</html>
